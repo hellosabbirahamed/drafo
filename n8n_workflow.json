@@ -1,0 +1,76 @@
+{
+ "name": "Pattern agent",
+ "nodes": [
+  {
+   "id": "1",
+   "name": "Chat",
+   "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "options": {}
+   },
+   "webhookId": "pattern-agent-chat"
+  },
+  {
+   "id": "2",
+   "name": "Gemini",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({systemInstruction:{parts:[{text:\"Turn the T-shirt request into body measurements in cm. Reply with JSON only, keys: chest, shoulder, neck, body_length, sleeve_length, bicep, sleeve_opening, ease. Size M defaults: 96,44,38,70,22,32,30,10. ease: slim 4, regular 10, oversized 22.\"}]},contents:[{parts:[{text:$json.chatInput}]}],generationConfig:{responseMimeType:'application/json'}}) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "3",
+   "name": "Link",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const app = 'https://YOUR-APP.streamlit.app';\nconst text = $input.first().json.candidates[0].content.parts.map(p => p.text || '').join('');\nconst q = Object.entries(JSON.parse(text)).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');\nreturn [{ json: { output: `Open your pattern: ${app}/?${q}` } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Chat": {
+   "main": [
+    [
+     {
+      "node": "Gemini",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gemini": {
+   "main": [
+    [
+     {
+      "node": "Link",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

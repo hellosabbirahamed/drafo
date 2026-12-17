@@ -1,0 +1,6 @@
+streamlit
+shapely>=2
+ezdxf
+reportlab
+pillow
+requests
